@@ -147,15 +147,28 @@ def openai_models(request: OpenAIModelsRequest):
                 detail = ""
                 try:
                     j = r.json()
+                    if isinstance(j, list) and j:
+                        j = j[0]
                     if isinstance(j, dict):
                         err = j.get("error")
                         if isinstance(err, dict) and err.get("message"):
-                            detail = re.sub(r"https?://\S+", "", str(err["message"])).strip(" .:-")[:200]
+                            detail = str(err["message"])
+                        elif isinstance(err, str):
+                            detail = err
+                        elif j.get("message"):
+                            detail = str(j["message"])
+                        elif j.get("detail"):
+                            detail = str(j["detail"])
                 except Exception:
                     pass
+                if not detail and "<html" not in r.text.lower():
+                    detail = r.text.strip()[:200]
+                detail = re.sub(r"https?://\S+", "", detail).strip(" .:-")[:200]
                 body_low = (r.text + " " + detail).lower()
+                if "<html" in body_low or "cloudflare" in body_low:
+                    return {"available": False, "models": [], "error": f"Provider firewall blocked the server request (HTTP {r.status_code}). Enter the model name manually."}
                 if r.status_code in (401, 403) or any(k in body_low for k in ("api key", "api_key", "invalid_key", "incorrect api key")):
-                    msg = f"Invalid API key or authorization ({detail})." if detail else "Invalid API key or unauthorized for this provider."
+                    msg = f"Invalid API key or authorization (HTTP {r.status_code}: {detail})." if detail else f"Invalid API key or unauthorized for this provider (HTTP {r.status_code})."
                     return {"available": False, "models": [], "error": msg}
                 return {"available": False, "models": [], "error": f"Provider rejected request (HTTP 400: {detail})." if detail else "Provider rejected the model discovery request (HTTP 400). Check your Base URL."}
             if r.status_code == 404:
