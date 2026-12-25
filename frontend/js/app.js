@@ -140,6 +140,16 @@
       }
     }
     const t = r.data.tools || {};
+    if (!t.opencode && (!S.llm || S.llm.provider === 'opencode')) {
+      S.llm = {
+        provider: 'openai',
+        base_url: S.defaults.openai_base_url || 'https://api.openai.com/v1',
+        model: (S.llm && S.llm.model && !S.llm.model.startsWith('opencode/')) ? S.llm.model : ''
+      };
+      store.set('llm', S.llm);
+      const tabOpenai = $('#tab-openai');
+      if (tabOpenai && $('#tab-opencode')?.classList.contains('active')) tabOpenai.click();
+    }
     const statusLine = [t.rea ? 'REA' : '', t.opencode ? 'OpenCode' : '', t.colab ? 'Colab' : ''].filter(Boolean).join(' · ');
     el.innerHTML = `<span class="dot on"></span>Backend online<br><span class="fine">${esc(r.data.rea_package)}${statusLine ? ' · ' + esc(statusLine) : ''}</span>`;
   }
@@ -364,7 +374,8 @@
       $('#tab-openai').classList.toggle('active', !isOc);
       $('#llm-api-box').style.display = isOc ? 'none' : '';
       mod.placeholder = isOc ? S.defaults.opencode_model : 'gpt-4o-mini / llama-3.3-70b-versatile / etc.';
-      const needsKey = !isOc && !isLocalUrl(burl.value) && !key.value.trim();
+      S.apiKey = key.value.trim();
+      const needsKey = !isOc && !isLocalUrl(burl.value) && !S.apiKey;
       const goBtn = $('#cv-go');
       const keyWarn = $('#cv-key-warn');
       if (goBtn) {
@@ -388,8 +399,11 @@
     }));
     [mod, burl].forEach((el) => el.addEventListener('change', syncFields));
     burl.addEventListener('input', syncFields);
-    key.addEventListener('input', () => { S.apiKey = key.value; syncFields(); });
+    key.addEventListener('input', syncFields);
+    key.addEventListener('change', syncFields);
+    key.addEventListener('paste', () => setTimeout(syncFields, 0));
     syncFields();
+    setTimeout(syncFields, 250);
 
     $('#oc-disc').addEventListener('click', async () => {
       syncFields();
@@ -528,7 +542,9 @@
     $('#cv-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       syncFields();
-      if (S.llm.provider === 'openai' && !isLocalUrl(S.llm.base_url) && !S.apiKey.trim()) {
+      S.apiKey = key.value.trim();
+      S.hfToken = hf.value.trim();
+      if (S.llm.provider === 'openai' && !isLocalUrl(S.llm.base_url) && !S.apiKey) {
         toast('Please enter your API key for the selected provider before starting inspection.', 'bad');
         return;
       }
