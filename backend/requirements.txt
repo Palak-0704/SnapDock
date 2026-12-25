@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+mcp
+openai
+huggingface_hub
+httpx
+pytest
+google-colab-cli

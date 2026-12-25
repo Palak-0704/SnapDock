@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnapDock — Model Inspector</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css?v=35">
+</head>
+<body data-view="landing">
+<div class="shell">
+  <aside class="rail" id="rail" aria-label="Workbench">
+    <a class="brand" href="#/">SnapDock<small>Inspect. Generate. Deploy.</small></a>
+    <a class="nav" href="#/" data-nav="landing">Home</a>
+    <a class="nav" href="#/convert" data-nav="convert">Inspect &amp; Generate</a>
+    <a class="nav" href="#/report" data-nav="report">Report</a>
+    <a class="nav" href="#/files" data-nav="files">Files</a>
+    <a class="nav" href="#/local" data-nav="local">Run locally</a>
+    <a class="nav" href="#/colab" data-nav="colab">Google Colab</a>
+    <div class="health" id="health"><span class="dot"></span>Checking backend…</div>
+    <button type="button" class="theme-btn" id="theme-toggle">Theme: Light</button>
+  </aside>
+  <main id="view" tabindex="-1"><noscript>This workbench needs JavaScript.</noscript></main>
+</div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script src="js/app.js?v=35"></script>
+</body>
+</html>

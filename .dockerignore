@@ -1,0 +1,16 @@
+.git/
+.gitignore
+.venv/
+backend/.venv/
+backend/data.db
+backend/data.db-*
+backend/deployments/
+backend/out/
+backend/.pytest_cache/
+__pycache__/
+*.py[cod]
+plans/
+progress/
+start_project.bat
+.env
+.env.*
