@@ -376,10 +376,18 @@
       mod.placeholder = isOc ? S.defaults.opencode_model : 'gpt-4o-mini / llama-3.3-70b-versatile / etc.';
       S.apiKey = key.value.trim();
       const curUrl = burl.value.trim();
-      if (S.apiKey && (!curUrl || curUrl === 'https://api.openai.com/v1')) {
+      const presets = [
+        'https://api.openai.com/v1',
+        'https://api.groq.com/openai/v1',
+        'https://openrouter.ai/api/v1',
+        'https://generativelanguage.googleapis.com/v1beta/openai',
+        'http://127.0.0.1:11434/v1'
+      ];
+      if (S.apiKey && (!curUrl || presets.includes(curUrl))) {
         if (S.apiKey.startsWith('AIza')) burl.value = 'https://generativelanguage.googleapis.com/v1beta/openai';
         else if (S.apiKey.startsWith('gsk_')) burl.value = 'https://api.groq.com/openai/v1';
         else if (S.apiKey.startsWith('sk-or-')) burl.value = 'https://openrouter.ai/api/v1';
+        else if (S.apiKey.startsWith('sk-')) burl.value = 'https://api.openai.com/v1';
       }
       const needsKey = !isOc && !isLocalUrl(burl.value) && !S.apiKey;
       const goBtn = $('#cv-go');
