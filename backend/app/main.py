@@ -143,13 +143,21 @@ def openai_models(request: OpenAIModelsRequest):
             r = client.get(f"{base}/models", headers=headers)
             if r.status_code == 404 and not urlparse(base).path.strip("/"):
                 r = client.get(f"{base}/v1/models", headers=headers)
-            if r.status_code in (401, 403):
-                return {"available": False, "models": [], "error": "Invalid API key or unauthorized for this provider."}
-            if r.status_code == 400:
-                body_low = r.text.lower()
-                if any(k in body_low for k in ("api key", "api_key", "invalid_key", "incorrect api key")):
-                    return {"available": False, "models": [], "error": "Invalid API key for this provider."}
-                return {"available": False, "models": [], "error": "Provider rejected the model discovery request (HTTP 400). Check your Base URL."}
+            if r.status_code in (401, 403, 400):
+                detail = ""
+                try:
+                    j = r.json()
+                    if isinstance(j, dict):
+                        err = j.get("error")
+                        if isinstance(err, dict) and err.get("message"):
+                            detail = re.sub(r"https?://\S+", "", str(err["message"])).strip(" .:-")[:200]
+                except Exception:
+                    pass
+                body_low = (r.text + " " + detail).lower()
+                if r.status_code in (401, 403) or any(k in body_low for k in ("api key", "api_key", "invalid_key", "incorrect api key")):
+                    msg = f"Invalid API key or authorization ({detail})." if detail else "Invalid API key or unauthorized for this provider."
+                    return {"available": False, "models": [], "error": msg}
+                return {"available": False, "models": [], "error": f"Provider rejected request (HTTP 400: {detail})." if detail else "Provider rejected the model discovery request (HTTP 400). Check your Base URL."}
             if r.status_code == 404:
                 return {"available": False, "models": [], "error": "Model discovery endpoint not found. Check your Base URL or enter the model name manually."}
             r.raise_for_status()

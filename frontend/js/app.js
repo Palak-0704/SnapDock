@@ -32,7 +32,11 @@
   function friendlyError(raw) {
     const text = String(raw || 'An unexpected error occurred.');
     for (const [re, title, msg, hint] of ERROR_RULES) {
-      if (re.test(text)) return { title, msg, hint, raw: text };
+      if (re.test(text)) {
+        const m = text.match(/\(([^)]{4,200})\)\.?$/);
+        const detail = m ? `${msg} (${m[1]})` : msg;
+        return { title, msg: detail, hint, raw: text };
+      }
     }
     const clean = text
       .replace(/For more information check:\s*https?:\/\/\S+/gi, '')
