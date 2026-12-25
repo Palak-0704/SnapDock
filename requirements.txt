@@ -1,1 +1,8 @@
--r backend/requirements.txt
+fastapi
+uvicorn
+mcp
+openai
+huggingface_hub
+httpx
+pytest
+google-colab-cli
