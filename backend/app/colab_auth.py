@@ -56,6 +56,33 @@ def _user_email(token: str) -> str:
     return ""
 
 
+def _load_token(colab_auth) -> str | None:
+    try:
+        raw = colab_auth._get_token_from_keyring()
+        if raw:
+            return raw
+    except Exception:
+        pass
+    if os.path.exists(colab_auth.LEGACY_TOKEN_PATH):
+        return Path(colab_auth.LEGACY_TOKEN_PATH).read_text(encoding="utf-8")
+    return None
+
+
+def _save_token(colab_auth, token_json: str) -> None:
+    try:
+        colab_auth._save_token_to_keyring(token_json)
+        return
+    except Exception:
+        pass
+    p = Path(colab_auth.LEGACY_TOKEN_PATH)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(token_json, encoding="utf-8")
+    try:
+        os.chmod(p, 0o600)
+    except OSError:
+        pass
+
+
 def status() -> dict:
     exe = find_colab()
     if not exe:
@@ -66,15 +93,13 @@ def status() -> dict:
         from google.auth.transport.requests import Request
         from google.oauth2.credentials import Credentials
 
-        raw = colab_auth._get_token_from_keyring()
-        if not raw and os.path.exists(colab_auth.LEGACY_TOKEN_PATH):
-            raw = Path(colab_auth.LEGACY_TOKEN_PATH).read_text(encoding="utf-8")
+        raw = _load_token(colab_auth)
         if not raw:
             return {"configured": True, "authenticated": False, "problem": "Not signed in"}
         creds = Credentials.from_authorized_user_info(json.loads(raw))
         if creds.expired and creds.refresh_token:
             creds.refresh(Request())
-            colab_auth._save_token_to_keyring(creds.to_json())
+            _save_token(colab_auth, creds.to_json())
         if not creds.valid:
             return {"configured": True, "authenticated": False, "problem": "Token expired; sign in again"}
         email = _user_email(creds.token) if creds.token else ""
@@ -112,7 +137,7 @@ def finish_oauth(state_id: str, code: str) -> dict:
     flow.oauth2session.scope = None
     token = flow.fetch_token(code=code)
     flow.oauth2session.scope = token.get("scope")
-    colab_auth._save_token_to_keyring(flow.credentials.to_json())
+    _save_token(colab_auth, flow.credentials.to_json())
     return status()
 
 
