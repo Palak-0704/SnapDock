@@ -18,6 +18,9 @@ def _friendly_llm_error(exc: Exception) -> LLMError:
     if code == 429 or name == "RateLimitError":
         return LLMError("AI provider rate limit or quota exceeded (HTTP 429). Wait a moment or switch models/providers.")
     if code == 400 or name == "BadRequestError":
+        low = str(exc).lower()
+        if "api key" in low or "api_key_invalid" in low:
+            return LLMError("Invalid API key for this AI provider.")
         return LLMError("AI provider rejected the request (HTTP 400). Verify the model name supports tool calling and check your settings.")
     if name in ("APITimeoutError", "TimeoutException", "ReadTimeout"):
         return LLMError("The AI provider timed out before responding. Try again or use a faster model.")

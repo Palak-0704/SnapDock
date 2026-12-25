@@ -19,7 +19,7 @@
     [/colab install failed|Colab exec exited early|OAuth session expired|Authorization code|authorization code/i, 'Google Colab deployment failed', 'Colab could not finish setting up or running the notebook.', 'Check Logs & diagnostics for details, or sign in to Google Colab again.'],
     [/venv creation failed|pip install failed|App exited early|App did not start/i, 'Local deployment failed', 'The local Python environment or Gradio app failed to start.', 'Open Logs & diagnostics to inspect the exact Python or pip output.'],
     [/Missing required consent/i, 'Consent required', 'Please review and tick all consent checkboxes before deploying.', 'Check every box in the Consent section and try again.'],
-    [/\b(401|403)\b|invalid_api_key|api key|Unauthorized|Authentication/i, 'Invalid API key or authorization', 'Your AI provider rejected the API key or credentials.', 'Verify your API key and Base URL in LLM Provider Settings, then try again.'],
+    [/\b(401|403)\b|invalid_api_key|API_KEY_INVALID|Please pass a valid API key|Invalid API key|API key not valid|Unauthorized|Authentication/i, 'Invalid API key or authorization', 'Your AI provider rejected the API key or credentials.', 'Verify your API key and Base URL in LLM Provider Settings, then try again.'],
     [/No such (analysis|deployment|file)|Notebook not found/i, 'Item not found', 'This analysis, deployment, or file no longer exists.', 'Refresh the list or select another item.'],
     [/\b404\b|Not Found|Model discovery endpoint not found/i, 'Endpoint or model not found', 'The requested AI model or API endpoint could not be found.', 'Verify the Base URL and model name in LLM Provider Settings, or enter the model name manually.'],
     [/\b429\b|\brate[- ]?limit\b|\bquota\b|usage limit|balance is empty|free tier/i, 'Rate limit or quota reached', 'The AI provider has reached its rate limit or quota.', 'Wait a minute and retry, or switch to another model or provider.'],
@@ -375,6 +375,12 @@
       $('#llm-api-box').style.display = isOc ? 'none' : '';
       mod.placeholder = isOc ? S.defaults.opencode_model : 'gpt-4o-mini / llama-3.3-70b-versatile / etc.';
       S.apiKey = key.value.trim();
+      const curUrl = burl.value.trim();
+      if (S.apiKey && (!curUrl || curUrl === 'https://api.openai.com/v1')) {
+        if (S.apiKey.startsWith('AIza')) burl.value = 'https://generativelanguage.googleapis.com/v1beta/openai';
+        else if (S.apiKey.startsWith('gsk_')) burl.value = 'https://api.groq.com/openai/v1';
+        else if (S.apiKey.startsWith('sk-or-')) burl.value = 'https://openrouter.ai/api/v1';
+      }
       const needsKey = !isOc && !isLocalUrl(burl.value) && !S.apiKey;
       const goBtn = $('#cv-go');
       const keyWarn = $('#cv-key-warn');

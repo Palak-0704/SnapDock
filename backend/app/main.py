@@ -145,6 +145,11 @@ def openai_models(request: OpenAIModelsRequest):
                 r = client.get(f"{base}/v1/models", headers=headers)
             if r.status_code in (401, 403):
                 return {"available": False, "models": [], "error": "Invalid API key or unauthorized for this provider."}
+            if r.status_code == 400:
+                body_low = r.text.lower()
+                if "api key" in body_low or "api_key" in body_low:
+                    return {"available": False, "models": [], "error": "Invalid API key for this provider."}
+                return {"available": False, "models": [], "error": "Provider rejected the model discovery request (HTTP 400). Check your Base URL."}
             if r.status_code == 404:
                 return {"available": False, "models": [], "error": "Model discovery endpoint not found. Check your Base URL or enter the model name manually."}
             r.raise_for_status()
