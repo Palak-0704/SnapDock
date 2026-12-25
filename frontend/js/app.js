@@ -26,6 +26,7 @@
     [/BadRequestError|Error code: 400|\bHTTP 400\b|did not call a tool/i, 'AI provider rejected the request', 'The selected model or provider could not process this request.', 'Check your model name and Base URL in LLM Provider Settings, or try a different model.'],
     [/timed out|Timeout/i, 'Request timed out', 'The provider or tool took too long to respond.', 'Try again in a moment or choose a faster model.'],
     [/Could not connect to the provider|APIConnectionError|ConnectError/i, 'Provider unreachable', 'Could not connect to the AI provider endpoint.', 'Check the Base URL and your internet connection.'],
+    [/ConnectionClosedError|Connection closed/i, 'Inspection tool closed unexpectedly', 'The background inspection process closed (usually due to low server memory).', 'Try running the analysis again.'],
     [/OpenCode/i, 'OpenCode CLI error', 'OpenCode could not complete the request.', 'Ensure OpenCode is installed and signed in, or switch to an External API Key.'],
   ];
 

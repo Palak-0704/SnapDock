@@ -54,9 +54,17 @@ async def run_job(db, analysis_id: int, model_url: str, base_url: str, model: st
             else:
                 made = await asyncio.to_thread(
                     make_placeholders, data, Path(tmp), fetcher.file_url)
-            async with rea() as session:
+            try:
+                async with rea() as session:
+                    result = await agent.run_agent(
+                        llm, data, made, session.inspect, check, on_stage=set_stage)
+            except Exception as rea_exc:
+                err_msg = "; ".join(f"{type(e).__name__}: {e}" for e in _causes(rea_exc))
+                log.warning("REA session unavailable (%s); continuing without REA", err_msg)
+                async def _no_rea(_path: str) -> tuple[str, bool]:
+                    return f"REA unavailable ({err_msg})", False
                 result = await agent.run_agent(
-                    llm, data, made, session.inspect, check, on_stage=set_stage)
+                    llm, data, made, _no_rea, check, on_stage=set_stage)
         out = writer.build_outputs(data, result,
                                    {name: h for name, (_, h) in made.items() if h is not None})
         db.update(analysis_id, status="done", stage="done", stage_note="Completed",

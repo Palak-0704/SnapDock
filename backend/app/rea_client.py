@@ -1,5 +1,6 @@
 """REA over MCP. Only inspect_model_artifact (and inspect_analysis_view) are called."""
 import json
+import os
 import shutil
 from contextlib import asynccontextmanager
 
@@ -64,11 +65,17 @@ class Rea:
 
 @asynccontextmanager
 async def open_rea():
-    npx = shutil.which("npx")
-    if not npx:
-        raise RuntimeError("npx not found. Install Node.js first.")
-    server = StdioServerParameters(
-        command=npx, args=["-y", config.REA_PACKAGE, "mcp"])
+    direct = shutil.which("rea-agents")
+    if direct:
+        cmd, args = direct, ["mcp"]
+    else:
+        npx = shutil.which("npx")
+        if not npx:
+            raise RuntimeError("npx not found. Install Node.js first.")
+        cmd, args = npx, ["-y", config.REA_PACKAGE, "mcp"]
+    env = dict(os.environ)
+    env.setdefault("NODE_OPTIONS", "--max-old-space-size=256")
+    server = StdioServerParameters(command=cmd, args=args, env=env)
     async with stdio_client(server) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
