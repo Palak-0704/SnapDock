@@ -95,8 +95,12 @@
     try { res = await fetch(path, init); }
     catch (e) { return { ok: false, status: 0, error: 'Cannot reach backend (' + e.message + ').' }; }
     let data = null;
-    try { data = await res.json(); } catch (e) {}
+    let rawText = '';
+    try { rawText = await res.text(); data = JSON.parse(rawText); } catch (e) {}
     if (!res.ok) {
+      if (!data && res.status === 403 && /cloudflare|<title>\s*Blocked\s*<\/title>/i.test(rawText)) {
+        return { ok: false, status: res.status, data: null, error: 'Request was blocked by the hosting firewall (HTTP 403).' };
+      }
       const raw = data && (data.detail || data.message || data.error);
       let msg = 'HTTP ' + res.status;
       if (typeof raw === 'string') msg = raw;
@@ -427,7 +431,7 @@
       syncFields();
       const r = curProv === 'opencode'
         ? await api('GET', '/api/opencode/models')
-        : await api('POST', '/api/openai/models', { base_url: S.llm.base_url, api_key: S.apiKey });
+        : await api('POST', '/api/llm/models', { llm: { base_url: S.llm.base_url, api_key: S.apiKey } });
       if (!r.ok || !r.data.available) { toast((r.data && r.data.error) || r.error || 'Could not list models', 'bad'); return; }
       $('#oc-list').innerHTML = r.data.models.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('') || '<option value="">No models found</option>';
       if (r.data.models.length && !mod.value) { mod.value = r.data.models[0]; syncFields(); }

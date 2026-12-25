@@ -46,6 +46,10 @@ class OpenAIModelsRequest(BaseModel):
     api_key: SecretStr = SecretStr("")
 
 
+class LLMModelsRequest(BaseModel):
+    llm: OpenAIModelsRequest
+
+
 class ColabCallbackRequest(BaseModel):
     state_id: str
     code: str
@@ -127,6 +131,11 @@ def opencode_models():
         return {"available": True, "models": models}
     except (LLMError, OSError, subprocess.SubprocessError) as exc:
         return {"available": False, "models": [], "error": str(exc)}
+
+
+@app.post("/api/llm/models")
+def llm_models(request: LLMModelsRequest):
+    return openai_models(request.llm)
 
 
 @app.post("/api/openai/models")
